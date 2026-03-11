@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- essential for mobile responsiveness -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Tata Technologies · fully responsive dashboard</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #121212;
+            padding: 16px;
+        }
+
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+            color: #e0e0e0;
+        }
+
+        .gradient-header {
+            background: linear-gradient(145deg, #f7e05e, #fcf2b3, #ffffff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 600;
+        }
+
+        .section-header {
+            background: linear-gradient(125deg, #f1d94a, #f6e990, #fefde4);
+            padding: 12px 20px;
+            border-radius: 40px 12px 12px 40px;
+            font-weight: 600;
+            font-size: 1.3rem;
+            color: #1e2b2b;
+            margin-bottom: 20px;
+            border-left: 6px solid #c5a834;
+            word-break: break-word;
+        }
+
+        .card {
+            background: #1e1e1e;
+            border-radius: 28px;
+            padding: 20px 20px;
+            margin-bottom: 28px;
+            box-shadow: 0 18px 30px -10px #00000080;
+            border: 1px solid #333333;
+            overflow: hidden; /* keeps content inside */
+        }
+
+        /* factor grid */
+        .factor-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 10px;
+            margin: 30px 0 30px;
+        }
+
+        .factor-item {
+            background: #232323;
+            border-radius: 24px;
+            padding: 14px 4px;
+            text-align: center;
+            border: 1px solid #3f403a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100px;
+        }
+
+        .factor-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #b8b095;
+            margin-bottom: 6px;
+            line-height: 1.2;
+            padding: 0 2px;
+        }
+
+        .factor-value {
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .badge-green { background: #2b5930; color: #c0f0b0; padding: 4px 6px; border-radius: 40px; font-size: 0.7rem; }
+        .badge-orange { background: #7d5b2b; color: #ffd894; padding: 4px 6px; border-radius: 40px; }
+        .badge-red { background: #732626; color: #ffb5b0; padding: 4px 6px; border-radius: 40px; }
+        .badge-blue { background: #1b4b6e; color: #b3e4ff; padding: 4px 6px; border-radius: 40px; }
+
+        .text-olive { color: #9eb87c; }
+        .text-ocean { color: #5db0d0; }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .cmp-box {
+            background: #272727;
+            border-radius: 60px;
+            padding: 16px 24px;
+            border-left: 6px solid #f3cd5c;
+            width: fit-content;
+        }
+        .cmp { font-size: 2.2rem; font-weight: 700; color: #e7d184; line-height: 1.2; }
+        .date { color: #9bbdd0; font-size: 0.9rem; }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+
+        /* side-by-side pie + stats */
+        .pie-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .pie-chart-box {
+            flex: 1 1 280px;
+            height: 250px;
+            min-width: 240px;
+        }
+        .pie-stats {
+            flex: 1 1 250px;
+            background: #252525;
+            border-radius: 28px;
+            padding: 20px 16px;
+            border: 1px solid #3b4a4a;
+        }
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #354040;
+            font-size: 0.9rem;
+        }
+        .stat-item:last-child { border-bottom: none; }
+
+        /* scrollable tables on mobile */
+        .table-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 10px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 500px; /* ensures table doesn't squish too much */
+        }
+        th, td {
+            padding: 10px 8px;
+            text-align: left;
+            color: #ccc;
+            border-bottom: 1px solid #333;
+        }
+        td:last-child, th:last-child { text-align: right; }
+
+        .progress-bar-bg {
+            background: #2e3630;
+            height: 12px;
+            border-radius: 20px;
+            overflow: hidden;
+            width: 100%;
+        }
+        .progress-fill {
+            height: 12px;
+            background: linear-gradient(90deg, #b5bd63, #4b9ec2);
+            border-radius: 20px;
+        }
+
+        .flex-between { display: flex; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; }
+        .metric-label { color: #bfc5b0; }
+        .metric-value { color: #7fc3e0; font-weight: 500; }
+
+        .tech-table td {
+            padding: 8px 0;
+            border-bottom: 1px solid #333;
+        }
+        .tech-table td:first-child { color: #b8b095; }
+        .tech-table td:last-child { color: #5db0d0; }
+
+        .small-note {
+            color: #7e8a92;
+            font-size: 0.75rem;
+            border-top: 1px dashed #3f4a54;
+            padding-top: 12px;
+            margin-top: 12px;
+        }
+
+        /* media queries for mobile */
+        @media (max-width: 1000px) {
+            .factor-grid { grid-template-columns: repeat(5, 1fr); }
+            .two-col { grid-template-columns: 1fr; }
+            .pie-row { flex-direction: column; }
+            .pie-chart-box { width: 100%; }
+        }
+        @media (max-width: 600px) {
+            .factor-grid { grid-template-columns: repeat(2, 1fr); }
+            .cmp { font-size: 1.8rem; }
+            .section-header { font-size: 1.1rem; padding: 10px 16px; }
+            .card { padding: 16px; }
+            .chart-container { height: 220px; }
+            .stat-item { font-size: 0.8rem; }
+        }
+        /* tiny screens */
+        @media (max-width: 380px) {
+            .factor-item { min-height: 90px; padding: 8px 2px; }
+            .factor-label { font-size: 0.65rem; }
+            .badge-green, .badge-orange, .badge-red { font-size: 0.65rem; padding: 3px 4px; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <!-- header -->
+    <div class="price-row" style="margin-bottom: 20px;">
+        <div>
+            <h1 class="gradient-header" style="font-size: 2.2rem; line-height:1.2;">Tata Technologies</h1>
+            <span class="text-olive" style="font-size:0.9rem;">BSE:544028  NSE:TATATECH  |  #EngineeringASoftwareDefinedFuture</span>
+        </div>
+        <div class="cmp-box">
+            <span class="cmp">₹563.25</span>
+            <div class="date">as at 11 Mar 2026 · 15:29</div>
+            <div style="margin-top: 8px; background: #2b3440; border-radius: 30px; padding: 5px 12px; font-size:0.85rem;">
+                <span class="text-ocean">P/E 33.8 · P/B 6.4 · premium</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- factor verdicts (10 windows) -->
+    <div class="factor-grid">
+        <div class="factor-item"><span class="factor-label">Business model</span><span class="factor-value"><span class="badge-green">✅ Strong</span></span></div>
+        <div class="factor-item"><span class="factor-label">Demand</span><span class="factor-value"><span class="badge-orange">⚠️ structural/cyclical</span></span></div>
+        <div class="factor-item"><span class="factor-label">Sales growth</span><span class="factor-value"><span class="badge-orange">⚡ borderline</span></span></div>
+        <div class="factor-item"><span class="factor-label">Profit growth</span><span class="factor-value"><span class="badge-red">❌ weak</span></span></div>
+        <div class="factor-item"><span class="factor-label">ROCE</span><span class="factor-value"><span class="badge-green">✅ strong</span></span></div>
+        <div class="factor-item"><span class="factor-label">Balance sheet</span><span class="factor-value"><span class="badge-green">✅ excellent</span></span></div>
+        <div class="factor-item"><span class="factor-label">Cash flow</span><span class="factor-value"><span class="badge-green">✅ strong</span></span></div>
+        <div class="factor-item"><span class="factor-label">Promoter</span><span class="factor-value"><span class="badge-green">✅ excellent</span></span></div>
+        <div class="factor-item"><span class="factor-label">Margins</span><span class="factor-value"><span class="badge-orange">⚠️ slight pressure</span></span></div>
+        <div class="factor-item"><span class="factor-label">Moat</span><span class="factor-value"><span class="badge-orange">⚔️ moderate</span></span></div>
+    </div>
+
+    <!-- quarterly chart -->
+    <div class="card">
+        <div class="section-header">📈 quarterly revenue & profit (₹ cr)</div>
+        <div class="chart-container"><canvas id="quarterlyChart"></canvas></div>
+    </div>
+
+    <!-- annual bar & balance sheet (side by side) -->
+    <div class="two-col">
+        <div class="card">
+            <div class="section-header">📊 annual revenue & PAT</div>
+            <div class="chart-container"><canvas id="annualBarChart"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="section-header">⚖️ balance sheet (Mar-25)</div>
+            <div class="pie-row">
+                <div class="pie-chart-box"><canvas id="bsDoughnut"></canvas></div>
+                <div class="pie-stats">
+                    <div class="stat-item"><span class="text-olive">Equity + Reserves</span> <span class="text-ocean">₹3,579 cr</span></div>
+                    <div class="stat-item"><span class="text-olive">Borrowings (lease)</span> <span class="text-ocean">₹237 cr</span></div>
+                    <div class="stat-item"><span class="text-olive">Other liabilities</span> <span class="text-ocean">₹2,848 cr</span></div>
+                    <div class="stat-item"><span class="text-olive">Total assets</span> <span class="text-ocean">₹6,664 cr</span></div>
+                    <div class="stat-item"><span class="text-olive">Cash & equivalents</span> <span class="text-ocean">₹902.6 cr</span></div>
+                    <div class="stat-item"><span class="text-olive">Net worth</span> <span class="text-ocean">₹3,579 cr</span></div>
+                </div>
+            </div>
+            <div class="small-note">Zero net debt · strong liquidity</div>
+        </div>
+    </div>
+
+    <!-- segment & shareholding pie (side by side) -->
+    <div class="two-col">
+        <div class="card">
+            <div class="section-header">🧩 segment revenue</div>
+            <div class="chart-container"><canvas id="segmentChart"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="section-header">📋 shareholding (Dec-25)</div>
+            <div class="pie-row">
+                <div class="pie-chart-box"><canvas id="holdingPie"></canvas></div>
+                <div class="pie-stats">
+                    <div class="stat-item"><span class="text-olive">Promoters</span> <span class="text-ocean">55.21%</span></div>
+                    <div class="stat-item"><span class="text-olive">FIIs</span> <span class="text-ocean">5.51%</span></div>
+                    <div class="stat-item"><span class="text-olive">DIIs</span> <span class="text-ocean">2.92%</span></div>
+                    <div class="stat-item"><span class="text-olive">Public & others</span> <span class="text-ocean">36.36%</span></div>
+                    <div class="stat-item"><span class="text-olive"># shareholders</span> <span class="text-ocean">13,45,082</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- key ratios (progress bars) -->
+    <div class="card">
+        <div class="section-header">📐 key ratios (FY25)</div>
+        <div style="display: grid; grid-template-columns: repeat(2,1fr); gap: 20px;">
+            <div>
+                <div class="flex-between"><span class="metric-label">ROCE</span><span class="metric-value">26%</span></div><div class="progress-bar-bg"><div class="progress-fill" style="width:26%"></div></div>
+                <div class="flex-between" style="margin-top:15px;"><span class="metric-label">ROE</span><span class="metric-value">19.9%</span></div><div class="progress-bar-bg"><div class="progress-fill" style="width:20%"></div></div>
+                <div class="flex-between" style="margin-top:15px;"><span class="metric-label">DSO (days)</span><span class="metric-value">81</span></div><div class="progress-bar-bg"><div class="progress-fill" style="width:81%"></div></div>
+            </div>
+            <div>
+                <div class="flex-between"><span class="metric-label">Current ratio</span><span class="metric-value">1.74</span></div><div class="progress-bar-bg"><div class="progress-fill" style="width:58%"></div></div>
+                <div class="flex-between" style="margin-top:15px;"><span class="metric-label">Debtor days</span><span class="metric-value">71</span></div><div class="progress-bar-bg"><div class="progress-fill" style="width:71%"></div></div>
+                <div class="flex-between" style="margin-top:15px;"><span class="metric-label">Working capital days</span><span class="metric-value">34</span></div><div class="progress-bar-bg"><div class="progress-fill" style="width:34%"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ESG & deals -->
+    <div class="two-col">
+        <div class="card">
+            <div class="section-header">🚀 recent deals & events (Q3 FY26)</div>
+            <ul style="list-style:none; color:#b6c5b0; padding-left:0;">
+                <li style="padding:4px 0;">🔹 full vehicle program (global OEM)</li>
+                <li style="padding:4px 0;">🔹 embedded software win</li>
+                <li style="padding:4px 0;">🔹 circularity solutions</li>
+                <li style="padding:4px 0;">🔹 chassis & climate program</li>
+                <li style="padding:4px 0;">🔹 UP/TN polytechnic upgrade</li>
+            </ul>
+        </div>
+        <div class="card">
+            <div class="section-header">🌱 ESG / CSR footprint</div>
+            <div style="padding:4px 0;"><span class="text-olive">STEM students:</span> <span class="text-ocean">3,68,712</span></div>
+            <div style="padding:4px 0;"><span class="text-ocean">Ready Engineer 2.0:</span> <span class="text-olive">5,174</span></div>
+            <div style="padding:4px 0;"><span class="text-olive">Water recycled:</span> <span class="text-ocean">11,063 kL</span></div>
+        </div>
+    </div>
+
+    <!-- technical analysis (IPO cycle) -->
+    <div class="card">
+        <div class="section-header">📉 IPO cycle pattern · technical chart</div>
+        <div class="two-col" style="gap: 24px;">
+            <div>
+                <div class="chart-container" style="height: 280px;"><canvas id="technicalChart"></canvas></div>
+                <div class="flex-between" style="margin-top: 8px;">
+                    <span class="text-olive">IPO hype ~1400 → decline to 562</span>
+                    <span class="text-ocean">support 550 / 500</span>
+                </div>
+            </div>
+            <div>
+                <div style="background: #252525; border-radius: 24px; padding: 18px;">
+                    <h3 style="color:#f1d94a; margin-bottom: 16px; font-size:1.3rem;">📌 IPO Cycle Pattern</h3>
+                    <p class="text-olive" style="margin-bottom: 16px;">1️⃣ IPO hype rally → ~1400<br>2️⃣ Distribution phase → sideways<br>3️⃣ Long decline → now ~560</p>
+                    <p class="text-ocean" style="margin-bottom: 20px;">Stage-4 decline → Stage-1 base. Downtrend may slow, reversal not confirmed.</p>
+                    <!-- table wrapper for mobile scrolling -->
+                    <div class="table-wrapper">
+                        <table class="tech-table" style="min-width: 250px;">
+                            <tr><td>Trend</td><td class="text-ocean">Bearish</td></tr>
+                            <tr><td>Stage</td><td class="text-ocean">Stage-4</td></tr>
+                            <tr><td>Support</td><td class="text-ocean">550</td></tr>
+                            <tr><td>Next support</td><td class="text-ocean">500</td></tr>
+                            <tr><td>Trend reversal</td><td class="text-ocean">Above 680</td></tr>
+                        </table>
+                    </div>
+                    <div style="margin-top: 16px; background: #2d3a3a; border-radius: 20px; padding: 8px 12px;">
+                        <span class="text-olive">current price ₹563.25</span> <span style="float:right;" class="text-ocean">-0.96%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="small-note">* simulated chart; support 550, next 500, reversal 680.</div>
+    </div>
+
+    <!-- employee metrics -->
+    <div class="card">
+        <div class="section-header">🧑‍💻 employee metrics</div>
+        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+            <div><span class="text-olive">headcount (Mar25):</span> <strong class="text-ocean">12,644</strong></div>
+            <div><span class="text-olive">attrition LTM Q3:</span> <strong class="text-ocean">15.8%</strong></div>
+            <div><span class="text-olive">women %:</span> <strong class="text-ocean">16.1%</strong></div>
+        </div>
+        <div class="progress-bar-bg" style="margin-top:15px;"><div class="progress-fill" style="width:15.8%"></div></div>
+    </div>
+
+    <div style="text-align:center; color:#5a6f6f; font-size:0.7rem; margin-top:20px;">data from annual FY25, Q3FY26 update. Fully responsive with viewport meta.</div>
+</div>
+
+<script>
+    (function() {
+        window.addEventListener('load', function() {
+            // quarterly chart
+            new Chart(document.getElementById('quarterlyChart'), {
+                type: 'line',
+                data: {
+                    labels: ['Sep24','Dec24','Mar25','Jun25','Sep25','Dec25'],
+                    datasets: [
+                        { label:'Revenue (₹ cr)', data:[1296,1317,1285,1244,1323,1365], borderColor:'#5db0d0', tension:0.2, fill:false, yAxisID:'y' },
+                        { label:'Op profit', data:[235,234,233,200,207,192], borderColor:'#b5bd63', tension:0.2, fill:false, yAxisID:'y1' }
+                    ]
+                },
+                options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:'#ccc'}}}, scales: { y:{ ticks:{color:'#9eb87c'} }, y1:{ position:'right', ticks:{color:'#5db0d0'} }, x:{ ticks:{color:'#aaa'} } } }
+            });
+            // annual bar
+            new Chart(document.getElementById('annualBarChart'), {
+                type:'bar', data: { labels:['FY22','FY23','FY24','FY25'], datasets:[
+                    { label:'Revenue', data:[3530,4414,5117,5168], backgroundColor:'#5db0d0' },
+                    { label:'Net profit', data:[437,624,679,677], backgroundColor:'#9eb87c' }
+                ]},
+                options: { plugins:{legend:{labels:{color:'#ccc'}}}, scales:{ y:{ ticks:{color:'#aaa'} }, x:{ ticks:{color:'#aaa'} } } }
+            });
+            // bs doughnut
+            new Chart(document.getElementById('bsDoughnut'), {
+                type:'doughnut', data: { labels:['Equity+Reserves','Borrowings (lease)','Other liabilities'], datasets:[{ data:[3579,237,2848], backgroundColor:['#9eb87c','#5db0d0','#b58c5a'] }] },
+                options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:'#ccc' } } } }
+            });
+            // segment
+            new Chart(document.getElementById('segmentChart'), {
+                type:'bar', data: { labels:['Services','Tech Solutions'], datasets:[
+                    { label:'FY25', data:[4027,1141], backgroundColor:'#9eb87c' },
+                    { label:'Q3 FY26', data:[1060,305], backgroundColor:'#5db0d0' }
+                ]},
+                options: { plugins:{legend:{labels:{color:'#ccc'}}}, scales:{ y:{ ticks:{color:'#aaa'} } } }
+            });
+            // shareholding pie
+            new Chart(document.getElementById('holdingPie'), {
+                type:'doughnut', data: { labels:['Promoters','FIIs','DIIs','Public'], datasets:[{ data:[55.21,5.51,2.92,36.36], backgroundColor:['#b5bd63','#5db0d0','#bf8f6a','#a5a5a5'] }] },
+                options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:'#ccc' } } } }
+            });
+
+            // technical chart (IPO cycle)
+            const techCtx = document.getElementById('technicalChart').getContext('2d');
+            const months = ['Jan24','Mar24','May24','Jul24','Sep24','Nov24','Jan25','Mar25','May25','Jul25','Sep25','Nov25','Jan26','Mar26'];
+            const prices = [1400, 1380, 1320, 1280, 1220, 1150, 1080, 1020, 950, 880, 800, 720, 620, 562.55];
+            new Chart(techCtx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        { label: 'TATATECH price (₹)', data: prices, borderColor: '#f1d94a', backgroundColor: 'transparent', tension: 0.3, pointRadius: 3, pointBackgroundColor: '#e7d184', borderWidth: 2, order: 1 },
+                        { label: 'Support 550', data: Array(months.length).fill(550), borderColor: '#d05a5a', borderDash: [6,6], pointRadius: 0, fill: false, borderWidth: 1.5, order: 2 },
+                        { label: 'Next support 500', data: Array(months.length).fill(500), borderColor: '#d08c5a', borderDash: [6,6], pointRadius: 0, fill: false, borderWidth: 1.5, order: 2 },
+                        { label: 'Reversal above 680', data: Array(months.length).fill(680), borderColor: '#5db0d0', borderDash: [4,4], pointRadius: 0, fill: false, borderWidth: 1.5, order: 2 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#ccc' } } },
+                    scales: { y: { min: 400, max: 1600, grid: { color: '#333' }, ticks: { color: '#9eb87c' } }, x: { ticks: { color: '#aaa', maxRotation: 45 } } }
+                }
+            });
+        });
+    })();
+</script>
+</body>
+</html>
